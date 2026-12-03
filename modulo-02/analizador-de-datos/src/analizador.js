@@ -1,4 +1,4 @@
-export function esGastoValido(gasto) {  //Validación del dato
+export function esGastoValido(gasto) { //Validación del dato
     return (
         gasto != null &&
         typeof gasto === "object" &&
@@ -13,74 +13,81 @@ export function esGastoValido(gasto) {  //Validación del dato
         gasto.valor > 0|1323
     );
 }
-
-export function validarGastos(gastos) {
-    if (!Array.isArray(gastos)) {
-        throw new Error("El parametro 'gastos' debe ser un array")
+export function validarGastos(gastos){
+    if (!Array.isArray(gastos)){
+        throw new Error("El parámetro 'gastos' debe ser un Array");
     }
-
-    if (!gastos.every(esGastoValido)) {
-        throw new Error("Todos los gastos deben ser validos")
+    if (!gastos.every(esGastoValido)){
+        throw new Error("Todos los gastos deben ser válidos");
     }
-
     const identificadores = gastos.map((gasto) => gasto.id);
-
-    if (new Set(identificadores).size !== identificadores.length) {
-        throw new Error("Los identificadores  de los gastos deben ser unicos")
+    if (new Set(identificadores).size !== identificadores.length){
+        throw new Error("Los identificadores de los gastos deben ser únicos");
     }
     return true;
 }
-
-export function calcularTotal(gastos) {
-    return gastos.reduce((total, gasto) => total + gastos.valor, 0)
+export function calcularTotal(gastos){
+    return gastos.reduce((total, gasto) => total + gasto.valor, 0);
 }
-
-export function calcularPromedio(gastos) {
-    if (gastos.length === 0) {
-        return 0
+export function calcularPromedio(gastos){
+    if (gastos.length === 0){
+        return 0;
     }
-
     const total = calcularTotal(gastos);
     return total / gastos.length;
 }
-
 export function obtenerGastoMayor(gastos){
-    if (gastos.length === 0) {
+    if (gastos.length === 0){
         return null;
     }
-
     return gastos.reduce((gastoMayor, gasto) => {
-        return gasto,valor > gastoMayor ? gasto : gastoMayor;
-    });
-
-    
+        return gasto.valor > gastoMayor.valor ? gasto : gastoMayor; //si se cumple : si no se cumple
+    }, gastos[0]);
 }
-
 export function obtenerGastoMenor(gastos){
-    if (gastos.length === 0) {
+    if (gastos.length === 0){
         return null;
     }
-
     return gastos.reduce((gastoMenor, gasto) => {
-        return gasto,valor < gastoMenor ? gasto : gastoMenor;
+        return gasto.valor < gastoMenor.valor ? gasto : gastoMenor;
     });
-
 }
-
-export function calcularTotalesXCategoria(gastos) {
+export function calcularTotalesCategoria(gastos){
     return gastos.reduce((totales, gasto) => {
         const categoria = gasto.categoria;
-
-        if (!totales[categoria]) {
-            totales[categoria] = 0;
+        if (!totales[categoria]){
+            totales[categoria] = 0; //Si la categoría no existe, se inicializa en 0 la categoría
         }
-
-        totales[categoria] += gasto.valor;
+        totales[categoria] += gasto.valor; //Se suma el valor del gasto a la categoria 
         return totales;
-    })
+    }, {});
 }
 
-//obtener categoria mas costosa
+//filtrar x categoria
+export function filtrarGastosXCategoria(gastos, categoria){
+    return gastos.filter(gasto => gasto.categoria === categoria);
+}
+
+//obtener categoria mas costoso
+export function obtenerCategoriaMasCostosa(gastos){
+    const totales = calcularTotalesPorCategoria(gastos);
+    const categoriaMayor = Object.entries(totales).reduce((mayor, actual) => { //object.entries convierte el objeto en un arreglo
+        return actual[1] > mayor[1] ? actual : mayor; //[1] trae la posición 1 de cada arreglo (el valor)
+    });
+    return {
+        categoria : categoriaMayor[0],
+        total: categoriaMayor[1]
+    };
+}
+
 //obtener gastos por id
-//ordenar valores  de mayor a menor
-//crear una inteface html
+export function obtenerGastoPorId(gastos, id){
+    const gasto = gastos.find(gasto => gasto.id === id);
+    return gasto || null;
+}
+
+//ordenar valores de mayor a menor
+export function ordenarGastosDesc(gastos){
+    const gastosOrdenados = [...gastos].sort((gasto1, gasto2) => gasto2.valor - gasto1.valor);
+    return gastosOrdenados;
+}

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Gastos</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f0f4f8;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e40af;
+            margin-bottom: 2rem;
+        }
+
+        .tarjeta {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            color: #334155;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 0.5rem;
+        }
+
+        .contenedor-resumen {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .item-resumen {
+            background: #eff6ff;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .etiqueta {
+            font-size: 0.9rem;
+            color: #475569;
+            margin-bottom: 0.5rem;
+        }
+
+        .valor {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #1e40af;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        th, td {
+            padding: 0.8rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background-color: #1e40af;
+            color: white;
+        }
+
+        tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .buscador {
+            margin-bottom: 1rem;
+        }
+
+        input, button {
+            padding: 0.6rem 1rem;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.95rem;
+        }
+
+        button {
+            background-color: #1e40af;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+
+        .categoria-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px dashed #ddd;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Control de Gastos</h1>
+
+    <div class="tarjeta">
+        <h2>Resumen General</h2>
+        <div class="contenedor-resumen">
+            <div class="item-resumen">
+                <div class="etiqueta">Total Gastos</div>
+                <div class="valor" id="total">$ 0</div>
+            </div>
+            <div class="item-resumen">
+                <div class="etiqueta">Promedio</div>
+                <div class="valor" id="promedio">$ 0</div>
+            </div>
+            <div class="item-resumen">
+                <div class="etiqueta">Gasto Mayor</div>
+                <div class="valor" id="gastoMayor">$ 0</div>
+            </div>
+            <div class="item-resumen">
+                <div class="etiqueta">Gasto Menor</div>
+                <div class="valor" id="gastoMenor">$ 0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tarjeta">
+        <h2>Totales por Categoría</h2>
+        <div id="listaCategorias"></div>
+        <p style="margin-top: 0.8rem; font-weight: 500;">
+            Categoría más costosa: <span id="categoriaMayor" style="color: #b91c1c; font-weight:bold;"></span>
+        </p>
+    </div>
+
+    <div class="tarjeta">
+        <h2>Buscar Gasto por ID</h2>
+        <div class="buscador">
+            <input type="number" id="inputId" placeholder="Ingresa el ID">
+            <button onclick="buscarPorId()">Buscar</button>
+        </div>
+        <div id="resultadoBusqueda" style="margin-top: 1rem;"></div>
+    </div>
+
+    <div class="tarjeta">
+        <h2>Gastos (Ordenados de Mayor a Menor)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Descripción</th>
+                    <th>Categoría</th>
+                    <th>Valor</th>
+                </tr>
+            </thead>
+            <tbody id="tablaGastos"></tbody>
+        </table>
+    </div>
+
+    <script type="module">
+        import {
+            calcularTotal,
+            calcularPromedio,
+            obtenerGastoMayor,
+            obtenerGastoMenor,
+            calcularTotalesXCategoria,
+            obtenerCategoriaMasCostosa,
+            obtenerGastoPorId,
+            ordenarPorValorMayorAMenor
+        } from './gastos.js';
+
+        const gastos = [
+            { id: 1, descripcion: "Almuerzo restaurante", categoria: "Alimentación", valor: 35000 },
+            { id: 2, descripcion: "Factura electricidad", categoria: "Servicios", valor: 180000 },
+            { id: 3, descripcion: "Pasajes bus", categoria: "Transporte", valor: 85000 },
+            { id: 4, descripcion: "Supermercado", categoria: "Alimentación", valor: 120000 },
+            { id: 5, descripcion: "Cine", categoria: "Entretenimiento", valor: 45000 },
+        ];
+
+        const formatoMoneda = (valor) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(valor);
+
+        function renderizar() {
+            document.getElementById('total').textContent = formatoMoneda(calcularTotal(gastos));
+            document.getElementById('promedio').textContent = formatoMoneda(calcularPromedio(gastos));
+            
+            const mayor = obtenerGastoMayor(gastos);
+            document.getElementById('gastoMayor').textContent = mayor ? formatoMoneda(mayor.valor) : '$ 0';
+            
+            const menor = obtenerGastoMenor(gastos);
+            document.getElementById('gastoMenor').textContent = menor ? formatoMoneda(menor.valor) : '$ 0';
+
+            const totalesCat = calcularTotalesXCategoria(gastos);
+            const listaCat = document.getElementById('listaCategorias');
+            listaCat.innerHTML = '';
+            for (const cat in totalesCat) {
+                listaCat.innerHTML += `
+                    <div class="categoria-row">
+                        <span>${cat}</span>
+                        <strong>${formatoMoneda(totalesCat[cat])}</strong>
+                    </div>
+                `;
+            }
+
+            const catMayor = obtenerCategoriaMasCostosa(gastos);
+            document.getElementById('categoriaMayor').textContent = 
+                catMayor ? `${catMayor.categoria} — ${formatoMoneda(catMayor.valor)}` : 'Sin datos';
+
+            const ordenados = ordenarPorValorMayorAMenor(gastos);
+            const tabla = document.getElementById('tablaGastos');
+            tabla.innerHTML = '';
+            ordenados.forEach(g => {
+                tabla.innerHTML += `
+                    <tr>
+                        <td>${g.id}</td>
+                        <td>${g.descripcion}</td>
+                        <td>${g.categoria}</td>
+                        <td>${formatoMoneda(g.valor)}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        window.buscarPorId = function() {
+            const id = parseInt(document.getElementById('inputId').value);
+            const resultado = document.getElementById('resultadoBusqueda');
+            const gasto = obtenerGastoPorId(gastos, id);
+
+            if (gasto) {
+                resultado.innerHTML = `
+                    <div style="background:#ecfdf5; padding:1rem; border-radius:6px;">
+                        <strong>Gasto encontrado:</strong><br>
+                        ID: ${gasto.id}<br>
+                        Descripción: ${gasto.descripcion}<br>
+                        Categoría: ${gasto.categoria}<br>
+                        Valor: ${formatoMoneda(gasto.valor)}
+                    </div>
+                `;
+            } else {
+                resultado.innerHTML = `<div style="color:#dc2626;">No se encontró un gasto con ese ID</div>`;
+            }
+        };
+
+        renderizar();
+    </script>
+</body>
+</html>
